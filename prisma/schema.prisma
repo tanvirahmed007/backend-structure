@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String      @id @default(cuid())
+  password  String
+  role      String   @default("U")      // 'A' for admin
+  name      String
+  image     String? 
+  phone     String?
+  meals     Meal[]   // aggregated per-user monthly or summary row
+  months    MealPerMonth[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Meal {
+  id              String      @id @default(cuid())
+  bazarCost       Float    @default(0)  // bazar_cost (total purchase cost)
+  totalMeal       Float    @default(0)  // total_meal
+  missedMeal      Float    @default(0)
+  mealRate        Float    @default(0)  // computed
+  totalGiven      Float    @default(0)  // total deposit amount given by user
+  totalMealCost   Float    @default(0)  // total_meal_cost
+  remaining       Float    @default(0)
+  monthYear       String   // e.g. "2025-11"
+  user            User     @relation(fields: [id], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model MealPerMonth {
+  id         String      @id @default(cuid())
+  monthYear  String   // "2025-11"
+  // store daily meal counts as JSON array of length 31 (0/1/0.5 etc.)
+  dailyMeals Json     @default("[]")
+  user       User     @relation(fields: [id], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
